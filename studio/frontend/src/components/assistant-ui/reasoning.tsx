@@ -728,8 +728,7 @@ const ReasoningGroupBlock = ({
     if (!groupHasReasoning) {
       return false;
     }
-    // The lead of a folded span keeps working through later thinking and blank text too,
-    // until the answer.
+    // The lead of a folded span also takes later thinking and blank text until the answer.
     for (let i = endIndex + 1; i < len; i += 1) {
       const part = parts[i];
       if (part?.type === "tool-call") continue;
@@ -869,16 +868,19 @@ const ReasoningGroupBlock = ({
   }, [foldLead, isOpen, roundKey]);
   useLayoutEffect(() => () => clearReasoningRound(roundKey), [roundKey]);
 
-  // Detach from bottom on a manual open, or the viewport pins the bottom and shoves the header up.
   const detachFromBottom = useDetachThreadFromBottom();
+  const messageRunning = useAuiState(
+    ({ message }) => message.status?.type === "running",
+  );
+  const detachIfComplete = useCallback(() => {
+    if (!messageRunning) detachFromBottom();
+  }, [detachFromBottom, messageRunning]);
   const handleOpenChange = useCallback(
     (open: boolean) => {
-      if (open) {
-        detachFromBottom();
-      }
+      if (open) detachIfComplete();
       setOverride(open);
     },
-    [detachFromBottom],
+    [detachIfComplete],
   );
 
   return (
@@ -900,7 +902,7 @@ const ReasoningGroupBlock = ({
                 label={tailExpanded ? "Collapse thinking" : "Expand thinking"}
                 aria-expanded={tailExpanded}
                 onClick={() => {
-                  if (!tailExpanded) detachFromBottom();
+                  if (!tailExpanded) detachIfComplete();
                   setTailExpanded(!tailExpanded);
                 }}
               >
